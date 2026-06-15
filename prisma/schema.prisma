@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  name      String
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Proveedor {
+  id                 String      @id @default(cuid())
+  nombre             String
+  razon_social       String?
+  cuit               String?
+  telefono           String?
+  whatsapp           String?
+  email              String?
+  direccion          String?
+  contacto_principal String?
+  observaciones      String?
+  activo             Boolean     @default(true)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  compras            Compra[]
+  articulos          Articulo[]
+  documentos         Documento[]
+}
+
+model Compra {
+  id               String       @id @default(cuid())
+  fecha            DateTime
+  proveedor_id     String
+  numero_factura   String?
+  tipo_comprobante String       @default("Factura A")
+  forma_pago       String       @default("Efectivo")
+  importe_total    Float
+  iva              Float        @default(0)
+  observaciones    String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  proveedor        Proveedor    @relation(fields: [proveedor_id], references: [id])
+  items            CompraItem[]
+  documentos       Documento[]
+}
+
+model CompraItem {
+  id              String @id @default(cuid())
+  compra_id       String
+  articulo        String
+  cantidad        Float
+  precio_unitario Float
+  precio_total    Float
+  compra          Compra @relation(fields: [compra_id], references: [id], onDelete: Cascade)
+}
+
+model Venta {
+  id            String   @id @default(cuid())
+  fecha         DateTime
+  monto         Float
+  medio_pago    String   @default("efectivo")
+  observaciones String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Articulo {
+  id                   String            @id @default(cuid())
+  nombre               String
+  categoria            String?
+  marca                String?
+  codigo_interno       String?
+  proveedor_id         String?
+  ultimo_precio_compra Float?
+  precio_venta         Float?
+  fecha_actualizacion  DateTime          @default(now())
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  proveedor            Proveedor?        @relation(fields: [proveedor_id], references: [id])
+  precio_historial     PrecioHistorial[]
+}
+
+model PrecioHistorial {
+  id          String   @id @default(cuid())
+  articulo_id String
+  precio      Float
+  tipo        String
+  fecha       DateTime @default(now())
+  articulo    Articulo @relation(fields: [articulo_id], references: [id], onDelete: Cascade)
+}
+
+model Gasto {
+  id            String   @id @default(cuid())
+  fecha         DateTime
+  categoria     String
+  descripcion   String
+  monto         Float
+  observaciones String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model FacturaAfip {
+  id            String   @id @default(cuid())
+  tipo          String
+  numero        String?
+  fecha         DateTime
+  monto         Float
+  iva           Float    @default(0)
+  proveedor     String?
+  cliente       String?
+  observaciones String?
+  archivo_url   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Documento {
+  id           String     @id @default(cuid())
+  nombre       String
+  tipo         String
+  url          String
+  proveedor_id String?
+  compra_id    String?
+  createdAt    DateTime   @default(now())
+  proveedor    Proveedor? @relation(fields: [proveedor_id], references: [id])
+  compra       Compra?    @relation(fields: [compra_id], references: [id])
+}
+
+model Alerta {
+  id          String   @id @default(cuid())
+  tipo        String
+  titulo      String
+  descripcion String
+  leida       Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
